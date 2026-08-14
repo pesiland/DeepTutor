@@ -510,7 +510,16 @@ Each partner has a `SOUL.md`, model selection, channels, tool policy, and assign
 <img src="assets/figs/web-1.4.6+/partners/02-IM%20config%20for%20each%20partner.png" alt="Per-partner IM channel configuration" width="900">
 </div>
 
-The channel layer is schema-driven and can connect to IM platforms such as Feishu, Telegram, Slack, Discord, DingTalk, QQ/NapCat, WeCom, WhatsApp, Zulip, Mattermost, Matrix, Mochat, and Microsoft Teams depending on installed extras and configured credentials. A partner can also be connected as a subagent and consulted from a normal chat turn — see **My Agents** below.
+The channel layer is schema-driven and can connect to IM platforms such as Feishu, Telegram, Slack, Discord, DingTalk, QQ/NapCat, WeCom, WhatsApp, Zulip, Mattermost, Matrix, Mochat, SimpleX Chat, and Microsoft Teams depending on installed extras and configured credentials. A partner can also be connected as a subagent and consulted from a normal chat turn — see **My Agents** below.
+
+**SimpleX Chat** works differently from the rest and needs one extra step: it has no cloud API, so the channel talks to a [SimpleX Chat CLI](https://github.com/simplex-chat/simplex-chat/blob/stable/bots/README.md) that you run yourself, on the same machine as DeepTutor.
+
+```bash
+simplex-chat --create-bot-display-name DeepTutor   # once, creates the bot profile
+simplex-chat -p 5225                               # run it as a WebSocket server
+```
+
+Then enable the **SimpleX Chat** channel with `wsUrl: ws://127.0.0.1:5225`. On start it creates the bot's SimpleX address, turns on auto-accept, and logs the address link (also written to `data/partners/simplex/address.txt`) — share that link and anyone can reach the tutor with no account, phone number, or email. The CLI's WebSocket API has no authentication and binds localhost only, so keep the bot on the same host, or front the CLI with a TLS proxy enforcing basic auth and set `basicAuthUser` / `basicAuthPassword`.
 
 </details>
 

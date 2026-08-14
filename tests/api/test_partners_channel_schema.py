@@ -39,6 +39,11 @@ class TestResolveConfigModel:
 
         assert resolve_config_model(DiscordChannel) is DiscordConfig
 
+    def test_simplex_pairs_with_simplex_config(self) -> None:
+        from deeptutor.partners.channels.simplex import SimplexChannel, SimplexConfig
+
+        assert resolve_config_model(SimplexChannel) is SimplexConfig
+
 
 class TestInlineRefs:
     def test_inlines_simple_def(self) -> None:
