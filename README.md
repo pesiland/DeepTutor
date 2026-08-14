@@ -512,14 +512,45 @@ Each partner has a `SOUL.md`, model selection, channels, tool policy, and assign
 
 The channel layer is schema-driven and can connect to IM platforms such as Feishu, Telegram, Slack, Discord, DingTalk, QQ/NapCat, WeCom, WhatsApp, Zulip, Mattermost, Matrix, Mochat, SimpleX Chat, and Microsoft Teams depending on installed extras and configured credentials. A partner can also be connected as a subagent and consulted from a normal chat turn — see **My Agents** below.
 
-**SimpleX Chat** works differently from the rest and needs one extra step: it has no cloud API, so the channel talks to a [SimpleX Chat CLI](https://github.com/simplex-chat/simplex-chat/blob/stable/bots/README.md) that you run yourself, on the same machine as DeepTutor.
+<details>
+<summary><b>Setting up SimpleX Chat</b> — the one channel that needs a locally-run CLI</summary>
+
+**SimpleX Chat** needs a step beyond filling in credentials, because it is the one platform with nothing to hold credentials *for*. SimpleX has no accounts, no phone numbers, no usernames and no company servers — so there is no API to hand a token to. Instead you run a [SimpleX Chat CLI](https://github.com/simplex-chat/simplex-chat/blob/stable/bots/README.md) yourself, and DeepTutor talks to it over a local WebSocket. That CLI holds the encrypted chat database and the bot's cryptographic identity; DeepTutor is just its client.
+
+Install `simplex-chat` (v6.4.3 or newer), then:
 
 ```bash
-simplex-chat --create-bot-display-name DeepTutor   # once, creates the bot profile
+simplex-chat --create-bot-display-name DeepTutor   # once — creates the bot profile
 simplex-chat -p 5225                               # run it as a WebSocket server
 ```
 
-Then enable the **SimpleX Chat** channel with `wsUrl: ws://127.0.0.1:5225`. On start it creates the bot's SimpleX address, turns on auto-accept, and logs the address link (also written to `data/partners/simplex/address.txt`) — share that link and anyone can reach the tutor with no account, phone number, or email. The CLI's WebSocket API has no authentication and binds localhost only, so keep the bot on the same host, or front the CLI with a TLS proxy enforcing basic auth and set `basicAuthUser` / `basicAuthPassword`.
+Enable the **SimpleX Chat** channel on a partner and set `wsUrl` to `ws://127.0.0.1:5225`. On start the channel creates the bot's SimpleX address, turns on auto-accept, and logs the address link — also written to `data/partners/simplex/address.txt`:
+
+```
+simplex: bot address — share this link to reach the tutor: https://simplex.chat/contact#/?v=2-7&smp=...
+```
+
+Share that link. Anyone who opens it in the SimpleX app is connected to the tutor, with no account, phone number, or email anywhere in the loop.
+
+| Setting | Default | Notes |
+| --- | --- | --- |
+| `wsUrl` | `ws://127.0.0.1:5225` | The `simplex-chat -p <port>` endpoint. |
+| `allowFrom` | `["*"]` | Contact ids allowed to talk to the bot. Unlike other channels this defaults to open, because a SimpleX contact id only exists *after* someone connects — the address link is what gates access. Narrow it to specific ids (logged with each message) once you know them. |
+| `autoAccept` | `true` | Accept incoming contact requests without approval. |
+| `welcomeMessage` | — | Sent automatically when a new contact connects. |
+| `botProfile` | `true` | Marks the profile as a bot so apps show bot affordances. |
+| `botCommands` | — | Command menu shown when a user types `/`, in SimpleX's own syntax, e.g. `'How to use':/help,'Start over':/new`. |
+| `botDisplayName` | — | Overrides the CLI profile's display name. Leave empty to keep it. |
+| `maxMessageChars` | `4000` | Outbound chunk size. Sized for the wire limit assuming 3-byte CJK characters — raising it can make Chinese replies fail to send. |
+| `basicAuthUser` / `basicAuthPassword` | — | Only for the proxied deployment below. |
+
+**Security.** The CLI's WebSocket API has no authentication and its messages are not encrypted, which is why the CLI binds localhost only. Keep DeepTutor and the CLI on the same host. If they must be apart, put the CLI behind a TLS-terminating proxy that enforces HTTP basic auth, point `wsUrl` at `wss://…`, and set `basicAuthUser` / `basicAuthPassword`.
+
+**Scope.** Direct messages, text only. Group chats and file transfer are not supported yet — an incoming attachment reaches the tutor as a `[attachment: …]` marker so it can tell the user it cannot read the file, rather than going silent. Replies are delivered whole rather than streamed word by word: on SimpleX every edit is a real end-to-end encrypted message to the recipient, not a free server-side update.
+
+**If it does not connect.** `simplex: no active user in the CLI database` means the CLI has no profile yet — run the `--create-bot-display-name` command above. `simplex: session ended: …` repeating every 30s means the CLI is not reachable at `wsUrl`; check that it is running with `-p` and that the port matches.
+
+</details>
 
 </details>
 
