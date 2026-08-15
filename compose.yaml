@@ -1,0 +1,32 @@
+# Runs the gateway beside an existing DeepTutor.
+#
+# Two things it needs from the host:
+#   * network reach to DeepTutor's backend port;
+#   * read access to DeepTutor's data/partners tree, so it can serve the images
+#     a turn generated. Read-only is enough.
+#
+# Publish the port on your tailnet address, not 0.0.0.0 — this is not meant to
+# face the public internet.
+
+services:
+  gateway:
+    build: .
+    # Replace with your tailnet IP, e.g. "100.101.102.103:8100:8100".
+    ports:
+      - "127.0.0.1:8100:8100"
+    environment:
+      GATEWAY_DEEPTUTOR_URL: "http://host.docker.internal:8001"
+      # Absolute base for artifact URLs handed to the phone.
+      GATEWAY_PUBLIC_BASE_URL: "http://100.101.102.103:8100"
+      # Set once, or use `deeptutor-gateway keygen` into the mounted volume.
+      # GATEWAY_API_KEY: "dt-sk-..."
+    volumes:
+      - gateway-state:/state
+      # Must match `artifact_roots` in config.json.
+      - ../DeepTutor/data/partners:/data/partners:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+volumes:
+  gateway-state:
